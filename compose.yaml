@@ -1,0 +1,38 @@
+name: campus-library-lab
+services:
+  db:
+    image: swr.cn-north-4.myhuaweicloud.com/ddn-k8s/docker.io/enmotech/opengauss@sha256:0b3796639366b63a55f4d524c44e76da9663378a998e2d9dd30dca70755249a3
+    environment:
+      GS_PASSWORD: ${GAUSS_ADMIN_PASSWORD:?Set GAUSS_ADMIN_PASSWORD}
+      APP_DB_PASSWORD: ${LIBRARY_PASSWORD:?Set LIBRARY_PASSWORD}
+      TZ: Asia/Shanghai
+    volumes:
+      - library_data:/var/lib/opengauss
+      - ./db/01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+      - ./db/01-schema.sql:/library-init/schema.sql:ro
+    healthcheck:
+      test: ["CMD", "gosu", "omm", "env", "LD_LIBRARY_PATH=/usr/local/opengauss/lib", "/usr/local/opengauss/bin/gsql", "-d", "campus_library", "-U", "omm", "-Atc", "SELECT 1 FROM library.book LIMIT 1;"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  web:
+    build:
+      context: .
+      args:
+        JAVA_BASE: ${JAVA_BASE:-eclipse-temurin:17-jre-alpine}
+    environment:
+      DB_URL: jdbc:opengauss://db:5432/campus_library
+      DB_USER: library_app
+      DB_PASSWORD: ${LIBRARY_PASSWORD:?Set LIBRARY_PASSWORD}
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+volumes:
+  library_data:

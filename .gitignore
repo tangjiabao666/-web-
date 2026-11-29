@@ -1,0 +1,6 @@
+.env
+classes/
+drivers/*.jar
+evidence/
+*.log
+__pycache__/

@@ -1,0 +1,7 @@
+**
+!classes/
+!classes/**
+!drivers/
+!drivers/opengauss-jdbc-3.0.0.jar
+!public/
+!public/**
